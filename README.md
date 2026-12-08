@@ -10,7 +10,23 @@ An Instagram-style feed of the latest stories from 50 free sources across five t
 | `scrape.py` | Snapshot scraper (Python standard library only). Reads the source list from `index.html` and writes `feed.json`. |
 | `feed.json` | The latest snapshot. Loads instantly; the live scrape is then merged on top. |
 | `worker.js` | Optional Cloudflare Worker proxy that lets every source scrape live. |
+| `manifest.webmanifest`, `sw.js`, `icons/` | Make it an installable app (PWA) that opens instantly and works offline from the last snapshot. |
 | `.github/workflows/scrape.yml` | Runs `scrape.py` every 30 minutes and commits `feed.json`. |
+
+## Install it on your phone
+
+- **iPhone (Safari):** open the site, tap **Share**, then **Add to Home Screen**.
+- **Android (Chrome):** tap **Install** in the top bar, or use ⋮ → **Install app**.
+
+It then opens full screen from its own icon. Long-press the icon for shortcuts to AI, Sports and Saved.
+
+## What makes the feed rank the way it does
+
+- **Fresh first:** the last 48 hours, then the rest of the week. Anything older sits below a "You're all caught up" divider.
+- **For you** rotates through the five topics, so weekly AI and product reads aren't buried under breaking news.
+- **Trending:** when 2 or more outlets cover the same story, the posts merge into one, with a 🔥 badge and "Also on" links to every version. The biggest stories appear in the **Top stories** row.
+- **Social proof:** Hacker News points and Hugging Face upvotes are shown like a like count.
+- **Images:** when a feed has no picture, the scraper takes the article's own preview image (`og:image`). It also upgrades tiny thumbnails and drops logos and tracking pixels.
 
 ## How the scraping works
 

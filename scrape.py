@@ -98,11 +98,13 @@ def parse_feed(raw, src):
                 f["date"] = txt
             elif t in ("description", "summary"):
                 f["desc"] = f["desc"] or txt
-            elif t in ("encoded", "content"):
-                f["content"] = f["content"] or txt
-            elif t in ("content", "thumbnail") and c.get("url") and not f["img"]:
+            elif t in ("content", "thumbnail") and c.get("url"):
+                if f["img"]:
+                    continue
                 if t == "thumbnail" or (c.get("medium") == "image" or "image" in (c.get("type") or "") or re.search(r"\.(jpe?g|png|webp|gif)", c.get("url"), re.I)):
                     f["img"] = c.get("url")
+            elif t in ("encoded", "content"):
+                f["content"] = f["content"] or txt
             elif t == "enclosure" and "image" in (c.get("type") or "") and not f["img"]:
                 f["img"] = c.get("url") or ""
             elif t == "group":
@@ -120,7 +122,7 @@ def parse_feed(raw, src):
             "link": f["link"],
             "date": parse_date(f["date"]) or "",
             "img": img if img.startswith("http") else "",
-            "text": strip_html(f["desc"] or f["content"])[:500],
+            "text": strip_html(f["desc"] or f["content"])[:3000],
         })
     return out
 
@@ -136,6 +138,8 @@ def parse_hf(raw, src):
             "date": p.get("publishedAt", ""),
             "img": p.get("thumbnail", ""),
             "text": (p.get("summary") or paper.get("summary", ""))[:500],
+            "score": int(paper.get("upvotes") or 0),
+            "scoreLabel": "upvotes",
         })
     return out
 
@@ -193,6 +197,96 @@ def scrape(src):
     return src["id"], [], " | ".join(errs), None
 
 
+# ---------------------------------------------------------------- image + score enrichment
+JUNK_IMG = re.compile(r"pixel|tracking|1x1|spacer|blank\.gif|gravatar\.com/avatar|/avatars?/|favicon|logo|tldr-share|-social\.(jpe?g|png)|default[-_]?(og|share|image)", re.I)
+TINY = re.compile(r"[_/-](\d{2,4})x(\d{2,4})[._/-]")
+
+
+def clean_img(u):
+    if not u or not u.startswith("http") or JUNK_IMG.search(u):
+        return ""
+    m = TINY.search(u)
+    if m and int(m.group(1)) < 400 and int(m.group(2)) < 400:
+        return ""
+    # upgrade known small thumbnails to phone-width images
+    u = re.sub(r"(ichef\.bbci\.co\.uk/(?:ace|news)/(?:standard|ws))/\d{2,4}/", r"\1/976/", u)
+    u = re.sub(r"(thgim\.com/.*?/alternates/)[A-Z]+_\d+(/)", r"\1LANDSCAPE_1200\2", u)
+    return u
+
+
+OG_RE = [re.compile(p, re.I) for p in (
+    r'<meta[^>]+(?:property|name)=["\'](?:og:image(?::secure_url)?|twitter:image(?::src)?)["\'][^>]*content=["\']([^"\']+)',
+    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\'](?:og:image|twitter:image)',
+)]
+
+
+def og_image(url):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; PulseFeed/1.0)", "Accept": "text/html"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            page = r.read(400_000)
+        if page[:2] == b"\x1f\x8b":
+            page = gzip.decompress(page)
+        page = page.decode("utf-8", "ignore")
+        for rx in OG_RE:
+            m = rx.search(page)
+            if m:
+                return urllib.parse.urljoin(url, html.unescape(m.group(1)))
+    except Exception:
+        pass
+    return ""
+
+
+def drop_brand_images(items):
+    """An image reused on 3+ posts of one source is a logo / share card, not a photo."""
+    seen = {}
+    for i in items:
+        if i["img"]:
+            seen[(i["src"], i["img"])] = seen.get((i["src"], i["img"]), 0) + 1
+    for i in items:
+        if i["img"] and seen[(i["src"], i["img"])] >= 3:
+            i["img"] = ""
+
+
+def enrich(items, prev_items):
+    # Hacker News: lift points/comments out of the boilerplate description
+    for i in items:
+        m = re.search(r"Points:\s*(\d+)", i.get("text", ""))
+        if m:
+            i["score"], i["scoreLabel"] = int(m.group(1)), "points"
+            c = re.search(r"# Comments:\s*(\d+)", i["text"])
+            if c:
+                i["comments"] = int(c.group(1))
+            i["text"] = re.sub(r"Article URL:.*?(Points:\s*\d+)?\s*(# Comments:\s*\d+)?\s*$", "", i["text"]).strip()
+        i["img"] = clean_img(i.get("img", ""))
+    drop_brand_images(items)
+    # Fill missing images from each article's own preview image (og:image). Reuse last run's finds.
+    cache = {p["link"]: p["img"] for p in prev_items if p.get("img") and p.get("ogimg")}
+    now = datetime.now(timezone.utc)
+
+    def fresh(i):
+        try:
+            return (now - datetime.fromisoformat(i["date"].replace("Z", "+00:00"))).days < 10
+        except Exception:
+            return True
+
+    todo = [i for i in items if not i["img"] and fresh(i)]
+    for i in todo:
+        if i["link"] in cache:
+            i["img"], i["ogimg"] = cache[i["link"]], True
+    todo = [i for i in todo if not i["img"]]
+    with ThreadPoolExecutor(16) as pool:
+        for i, img in zip(todo, pool.map(lambda x: og_image(x["link"]), todo)):
+            img = clean_img(img)
+            if img:
+                i["img"], i["ogimg"] = img, True
+    drop_brand_images(items)
+    for i in items:
+        i["text"] = i.get("text", "")[:500]
+    have = sum(1 for i in items if i["img"])
+    print(f"images: {have}/{len(items)} ({have * 100 // max(1, len(items))}%), og:image looked up for {len(todo)}")
+
+
 def main():
     sources = load_sources()
     # Last good snapshot: a source that fails this run keeps its previous stories.
@@ -211,6 +305,7 @@ def main():
             status[sid] = {"count": len(got), "error": err, "via": via or ("previous snapshot" if stale else None)}
             tag = "OK " if via else ("OLD" if stale else "ERR")
             print(f"{tag} {len(got):>3}  {sid:<14} {via or ''}  {err or ''}")
+    enrich(items, prev.get("items", []))
     out = {"generated": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "status": status, "items": items}
     (ROOT / "feed.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     fresh = sum(1 for s in status.values() if s["via"] and s["via"] != "previous snapshot")

@@ -6,7 +6,11 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pulse">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="description" content="A scrollable feed of the latest stories from 60 free sources across AI, product, tech, geopolitics and sports.">
 <title>Pulse</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23feda75'/%3E%3Cstop offset='.35' stop-color='%23fa7e1e'/%3E%3Cstop offset='.6' stop-color='%23d62976'/%3E%3Cstop offset='.8' stop-color='%23962fbf'/%3E%3Cstop offset='1' stop-color='%234f5bd5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M10 34h10l6-14 9 26 6-16 3 4h10' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -100,9 +104,53 @@ svg{display:block}
 .media{position:relative;width:100%;aspect-ratio:16/9;background:var(--skel);overflow:hidden;user-select:none;-webkit-user-select:none;cursor:pointer}
 .media img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
 .media img.ok{opacity:1}
-.textcard{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:28px 26px;color:#fff;gap:14px}
-.textcard h3{margin:0;font-size:clamp(20px,5.4vw,27px);line-height:1.2;font-weight:700;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 12px rgba(0,0,0,.15)}
-.textcard span{font-size:13px;font-weight:600;opacity:.85;text-transform:uppercase;letter-spacing:1px}
+/* text posts: 3 designs */
+.textcard{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:24px 24px 20px;color:#fff}
+.textcard h3{margin:0;font-weight:800;letter-spacing:-.5px;line-height:1.12;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.textcard.l h3{font-size:clamp(30px,8.6vw,40px)} .textcard.m h3{font-size:clamp(24px,6.6vw,31px)} .textcard.s h3{font-size:clamp(19px,5.2vw,24px)}
+.tc-top{display:flex;align-items:center;gap:10px}
+.tc-emoji{font-size:34px;line-height:1;filter:drop-shadow(0 3px 8px rgba(0,0,0,.2))}
+.tc-emoji.big{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:56px}
+.tc-src{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;opacity:.9}
+.tc-foot{display:flex;justify-content:space-between;font-size:12px;font-weight:600;opacity:.85}
+.textcard.v1{background:#0b0b0f!important;color:#fff}
+.textcard.v1 h3{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.textcard.v2{background:#fdf6ee!important;color:#1a1a1a}
+.textcard.v2 h3{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.3px}
+.textcard.v2 .tc-src{color:#d62976}
+html[data-theme="dark"] .textcard.v2{background:#1c1712!important;color:#f5ede4}
+.media:has(.textcard.v1),.media:has(.textcard.v2){background:none!important}
+
+/* trending + social proof */
+.ph .who small.hot{color:#e1306c;font-weight:600}
+.newb{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#ff3040;border-radius:4px;padding:1px 5px;margin-left:2px;vertical-align:1px}
+.likes:empty{display:none}
+.also{display:flex;align-items:center;gap:6px;margin:10px 12px 0;padding:8px 10px;border-radius:10px;background:var(--chip);overflow-x:auto;scrollbar-width:none}
+.also::-webkit-scrollbar{display:none}
+.also>span{font-size:12px;color:var(--text2);white-space:nowrap;margin-right:2px}
+.also a{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;font-weight:600;padding:2px 8px 2px 2px;border-radius:14px;background:var(--bg)}
+.also .av{width:22px;height:22px;font-size:9px;flex:0 0 auto}
+.also em{font-style:normal}
+
+/* top stories row */
+.tophead{display:flex;align-items:baseline;gap:8px;padding:6px 12px 8px}
+.tophead b{font-size:16px} .tophead small{color:var(--text2);font-size:12px}
+.toprow{display:flex;gap:8px;overflow-x:auto;padding:0 12px 14px;scrollbar-width:none;border-bottom:1px solid var(--line2);scroll-snap-type:x mandatory}
+.toprow::-webkit-scrollbar{display:none}
+.topcard{position:relative;flex:0 0 auto;width:136px;height:200px;border-radius:12px;overflow:hidden;background:var(--skel);text-align:left;color:#fff;scroll-snap-align:start}
+.topcard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tshade{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.25),transparent 30%,rgba(0,0,0,.2) 50%,rgba(0,0,0,.85))}
+.tbadge{position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;padding:3px 7px;border-radius:10px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ttitle{position:absolute;left:9px;right:9px;bottom:26px;font-size:13px;line-height:16px;font-weight:700;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.tsrc{position:absolute;left:9px;right:9px;bottom:8px;font-size:10px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topcard:active{transform:scale(.97)}
+
+/* caught-up divider before older posts */
+.caughtup{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:28px 16px 8px;border-top:1px solid var(--line2)}
+.caughtup .ring{width:56px;height:56px;margin-bottom:6px}
+.caughtup .ring>span{align-items:center;justify-content:center}
+.caughtup b{font-size:16px} .caughtup small{color:var(--text2)}
+.olderlab{margin-top:18px;align-self:stretch;text-align:left;font-weight:700;font-size:15px;padding:0 0 6px}
 .bigheart{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;fill:#fff;stroke:none;opacity:0;transform:scale(0);pointer-events:none;filter:drop-shadow(0 4px 18px rgba(0,0,0,.35))}
 .bigheart.pop{animation:pop .9s ease forwards}
 @keyframes pop{0%{opacity:0;transform:scale(0)}15%{opacity:1;transform:scale(1.2)}30%{transform:scale(.95)}45%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(0)}}
@@ -117,7 +165,7 @@ svg{display:block}
 .cap{padding:6px 12px 0;word-wrap:break-word}
 .cap b{font-weight:600;margin-right:4px}
 .cap .title{font-weight:600}
-.cap .ex{color:var(--text)}
+.cap .ex{color:var(--text);margin-top:3px}
 .cap .ex.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .more{color:var(--text2);margin-top:2px;display:inline-block}
 .readlink{display:inline-flex;align-items:center;gap:6px;margin:8px 12px 0;color:var(--blue);font-weight:600}
@@ -200,6 +248,17 @@ svg{display:block}
 .tapl,.tapr{position:absolute;top:80px;bottom:150px;z-index:2}
 .tapl{left:0;width:35%} .tapr{right:0;width:65%}
 .svnav{display:none}
+
+/* ---------- install ---------- */
+.installbtn{background:var(--grad);color:#fff;font-weight:700;font-size:13px;padding:6px 12px;border-radius:16px}
+.installbtn[hidden],[data-act="install"][hidden]{display:none!important}
+.iosbar{position:fixed;left:10px;right:10px;bottom:calc(var(--nav-h) + var(--safe-b) + 10px);z-index:60;display:flex;gap:12px;align-items:center;
+  background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:12px 10px 12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);font-size:13px;line-height:18px}
+.iosbar[hidden]{display:none}
+.iosbar div{flex:1}
+.iosbar .inl{width:16px;height:16px;display:inline-block;vertical-align:-3px;color:var(--blue)}
+.iosbar button{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:var(--text2)}
+@media (display-mode: standalone){ .installbtn{display:none!important} }
 
 /* ---------- toast ---------- */
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + var(--safe-b) + 16px);transform:translate(-50%,20px);opacity:0;z-index:200;
@@ -356,6 +415,7 @@ svg{display:block}
     <button class="nav" data-view="liked"><svg class="ico"><use href="#i-heart"/></svg><span>Liked</span><i class="badge" data-count="liked"></i></button>
     <button class="nav" data-view="saved"><svg class="ico"><use href="#i-save"/></svg><span>Saved</span><i class="badge" data-count="saved"></i></button>
     <div class="grow"></div>
+    <button class="nav" data-act="install" hidden><svg class="ico"><use href="#i-up"/></svg><span>Install app</span></button>
     <button class="nav" data-act="theme"><svg class="ico"><use href="#i-moon"/></svg><span>Switch appearance</span></button>
   </nav>
 
@@ -364,6 +424,7 @@ svg{display:block}
       <header class="topbar">
         <span class="logo">Pulse</span>
         <div class="tacts">
+          <button class="installbtn" data-act="install" hidden>Install</button>
           <button data-act="theme" aria-label="Switch appearance"><svg class="ico"><use href="#i-moon"/></svg></button>
           <button data-view="liked" aria-label="Liked" style="position:relative"><svg class="ico"><use href="#i-heart"/></svg></button>
         </div>
@@ -387,6 +448,11 @@ svg{display:block}
 
 <button class="newpill" id="newpill"><svg class="ico"><use href="#i-up"/></svg><span>New posts</span></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="iosbar" id="iosbar" hidden>
+  <svg class="ico" style="width:36px;height:36px;flex:0 0 auto;stroke:url(#ig);stroke-width:2.4"><use href="#i-pulse"/></svg>
+  <div><b>Install Pulse</b><br>Tap <svg class="ico inl" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg> Share, then <b>Add to Home Screen</b>.</div>
+  <button data-act="iosclose" aria-label="Dismiss"><svg class="ico"><use href="#i-close"/></svg></button>
+</div>
 
 <div class="sv" id="sv" role="dialog" aria-modal="true" aria-label="Story">
   <button class="svnav prev" data-sv="prevsrc" aria-label="Previous source"><svg class="ico"><use href="#i-left"/></svg></button>
@@ -516,11 +582,20 @@ async function getText(url, asJson = false, ms = TIMEOUT) {
     return asJson ? await r.json() : await r.text();
   } finally { to.done(); }
 }
+const JUNK_IMG = /feedburner|pixel|tracking|1x1|spacer|blank\.gif|gravatar\.com\/avatar|\/avatars?\/|favicon|logo|tldr-share|-social\.(jpe?g|png)|default[-_]?(og|share|image)/i;
+function cleanImg(u) {
+  u = safeUrl(u || ""); if (!u || JUNK_IMG.test(u)) return "";
+  const m = /[_/-](\d{2,4})x(\d{2,4})[._/-]/.exec(u);
+  if (m && +m[1] < 400 && +m[2] < 400) return "";
+  return u.replace(/(ichef\.bbci\.co\.uk\/(?:ace|news)\/(?:standard|ws))\/\d{2,4}\//, "$1/976/");
+}
 function mk(src, o) {
   const link = safeUrl(o.link); if (!link || !o.title) return null;
-  let img = safeUrl(o.img || "");
-  if (/feedburner|pixel|1x1|gravatar\.com\/avatar|blank\.gif/i.test(img)) img = "";
-  return { src: src.id, title: textOf(o.title).slice(0, 300), link, date: typeof o.date === "number" ? o.date : parseDate(o.date), img, text: textOf(o.text).slice(0, 600) };
+  let text = textOf(o.text);
+  let score = +o.score || 0, scoreLabel = o.scoreLabel || "", comments = +o.comments || 0;
+  const pts = /Points:\s*(\d+)/.exec(text);
+  if (pts) { score = +pts[1]; scoreLabel = "points"; const c = /# Comments:\s*(\d+)/.exec(text); if (c) comments = +c[1]; text = text.replace(/Article URL:.*$/, "").trim(); }
+  return { src: src.id, title: textOf(o.title).slice(0, 300), link, date: typeof o.date === "number" ? o.date : parseDate(o.date), img: cleanImg(o.img), text: text.slice(0, 600), score, scoreLabel, comments };
 }
 // Route 1: rss2json (adds CORS, returns JSON). Free, no key, 10 newest items per feed.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -560,7 +635,7 @@ const viaDirect = async src => parseXml(src, await getText(src.url));
 const viaAllOrigins = async src => parseXml(src, await getText("https://api.allorigins.win/raw?url=" + encodeURIComponent(src.url), false, 6000));
 async function viaHF(src) {
   const d = await getText(src.url, true);
-  return d.slice(0, 20).map(p => mk(src, { title: p.title || p.paper?.title, link: "https://huggingface.co/papers/" + (p.paper?.id || ""), date: p.publishedAt, img: p.thumbnail, text: p.summary || p.paper?.summary }));
+  return d.slice(0, 20).map(p => mk(src, { title: p.title || p.paper?.title, link: "https://huggingface.co/papers/" + (p.paper?.id || ""), date: p.publishedAt, img: p.thumbnail, text: p.summary || p.paper?.summary, score: p.paper?.upvotes, scoreLabel: "upvotes" }));
 }
 
 const viaOwnProxy = async src => parseXml(src, await getText(PROXY + encodeURIComponent(src.url)));
@@ -620,7 +695,12 @@ async function refresh() {
       const src = queue.shift();
       try {
         const { items, via } = await scrapeSource(src);
-        for (const it of items) { if (!S.items.has(it.link)) newCount++; S.items.set(it.link, it); }
+        for (const it of items) {
+          const old = S.items.get(it.link);
+          if (!old) newCount++;
+          else { if (!it.img) it.img = old.img; if (!it.score && old.score) { it.score = old.score; it.scoreLabel = old.scoreLabel; it.comments = old.comments; } if (!it.date) it.date = old.date; }
+          S.items.set(it.link, it);
+        }
         S.status[src.id] = { state: "ok", count: items.length, via };
       } catch {
         const had = [...S.items.values()].some(i => i.src === src.id);
@@ -642,26 +722,101 @@ async function refresh() {
 }
 
 /* ================= ordering ================= */
-// Round-robin across sources so neighbours always come from different sites; each round's
-// source order is shuffled, newest posts of each source surface first.
+const STOP = new Set("the and for with from that this have has had will would could should into over after before about than then they them their there what when where which while who whom whose your you our out are was were been being its it's not but all any can may more most new news says say said just how why one two first last year years week day days time make makes made amid back also still very only even like get gets got off top live update updates video watch read here now via".split(" "));
+const words = t => [...new Set(t.toLowerCase().replace(/[’']s\b/g, "").replace(/[^a-z0-9 ]+/g, " ").split(" ").filter(w => w.length > 2 && !STOP.has(w)))];
+const H = 36e5;
+
+// Group the same story told by different outlets; the best-looking copy leads, the rest become "Also on".
+function cluster(items) {
+  const now = Date.now(), recent = items.filter(i => i.date && now - i.date < 4 * 864e5);
+  const toks = new Map(recent.map(i => [i, words(i.title)]));
+  const df = new Map();
+  for (const ws of toks.values()) for (const w of ws) df.set(w, (df.get(w) || 0) + 1);
+  const rare = w => (df.get(w) || 0) <= Math.max(3, recent.length * 0.015);
+  const index = new Map();
+  for (const [i, ws] of toks) for (const w of ws) if (rare(w)) (index.get(w) || index.set(w, []).get(w)).push(i);
+  const matches = (a, b) => {
+    if (a.src === b.src || Math.abs(a.date - b.date) > 72 * H) return false;
+    const ra = toks.get(a).filter(rare), rb = new Set(toks.get(b).filter(rare));
+    const n = ra.filter(w => rb.has(w)).length;
+    const r = n / Math.min(ra.length, rb.size);
+    return (n >= 2 && r >= 0.5) || (n >= 3 && r >= 0.34);
+  };
+  // Seed clustering (no chaining): a story joins a group only if it matches that group's lead directly.
+  const groups = [], groupOf = new Map();
+  for (const a of [...recent].sort((x, y) => (!!y.img - !!x.img) || (y.score - x.score) || (y.date - x.date))) {
+    let g = null;
+    const cand = new Set(); for (const w of toks.get(a)) if (rare(w)) for (const b of index.get(w) || []) if (groupOf.has(b)) cand.add(groupOf.get(b));
+    for (const c of cand) if (!c.some(i => i.src === a.src) && (matches(c[0], a) || c.filter(i => matches(i, a)).length >= 2)) { g = c; break; }
+    if (!g) { g = []; groups.push(g); }
+    g.push(a); groupOf.set(a, g);
+  }
+  for (const i of items) { i.dupOf = null; i.also = null; }
+  for (const g of groups) {
+    if (g.length < 2) continue;
+    const lead = g[0];
+    lead.also = g.slice(1);
+    for (const i of lead.also) i.dupOf = lead.link;
+  }
+}
+const coverage = it => 1 + (it.also?.length || 0);
+function heat(it) {
+  const age = it.date ? (Date.now() - it.date) / H : 96;
+  let h = Math.exp(-age / 30);                                     // freshness: ~0.45 at a day old
+  h += Math.min(1, (coverage(it) - 1) * 0.3);                       // several outlets on it = big story
+  if (it.score) h += it.scoreLabel === "points" ? Math.log10(it.score + 1) / 3.5 : Math.log10(it.score + 1) / 2.5;
+  if (it.img) h += 0.15;
+  return h;
+}
+// Pick hottest first, but never the same source within 3 posts, nor 3 posts of one topic in a row.
+function diversify(list) {
+  const pool = list.map(i => ({ i, h: heat(i) * (0.8 + Math.random() * 0.4) })).sort((a, b) => b.h - a.h).map(x => x.i);
+  const out = [], srcs = [], tops = [];
+  const okTopic = i => tops.length < 2 || tops[0] !== tops[1] || SRC[i.src].topic !== tops[1];
+  while (pool.length) {
+    let k = pool.findIndex(i => !srcs.includes(i.src) && okTopic(i));
+    if (k < 0) k = pool.findIndex(i => !srcs.includes(i.src)); if (k < 0) k = 0;
+    const [it] = pool.splice(k, 1); out.push(it);
+    srcs.push(it.src); if (srcs.length > 3) srcs.shift();
+    tops.push(SRC[it.src].topic); if (tops.length > 2) tops.shift();
+  }
+  return out;
+}
 function reshuffle() {
   const q = S.query.toLowerCase();
+  const all = [...S.items.values()];
+  // a picture reused on 3+ posts of one source is a logo, not a photo
+  const n = new Map(); for (const i of all) if (i.img) n.set(i.src + i.img, (n.get(i.src + i.img) || 0) + 1);
+  for (const i of all) if (i.img && n.get(i.src + i.img) >= 3) i.img = "";
+  cluster(all);
   const by = {};
-  for (const it of S.items.values()) {
+  for (const it of all) {
     const src = SRC[it.src];
-    if (S.topic !== "all" && src.topic !== S.topic) continue;
+    if (it.dupOf || (S.topic !== "all" && src.topic !== S.topic)) continue;
     if (q && !(it.title + " " + it.text + " " + src.name).toLowerCase().includes(q)) continue;
     (by[it.src] ||= []).push(it);
   }
-  const lanes = Object.values(by).map(l => l.sort((a, b) => b.date - a.date).slice(0, q ? 50 : PER_SOURCE));
-  const out = [];
-  let last = null;
-  while (lanes.some(l => l.length)) {
-    const round = shuffle(lanes.filter(l => l.length));
-    if (round.length > 1 && round[0][0].src === last) round.push(round.shift());
-    for (const l of round) { const it = l.shift(); out.push(it); last = it.src; }
-  }
-  S.order = out; S.shown = 0; S.pending = 0;
+  const keep = Object.values(by).flatMap(l => l.sort((a, b) => b.date - a.date).slice(0, q ? 50 : PER_SOURCE));
+  const age = i => i.date ? Date.now() - i.date : Infinity;
+  const fresh = keep.filter(i => age(i) < 48 * H), week = keep.filter(i => age(i) >= 48 * H && age(i) < 7 * 864e5), older = keep.filter(i => age(i) >= 7 * 864e5);
+  if (S.topic === "all" && !q) {
+    // "For you": rotate through topics so slower-moving AI / product reads aren't buried by breaking news
+    const lanes = TOPICS.filter(t => t.id !== "all").map(t => {
+      const f = fresh.filter(i => SRC[i.src].topic === t.id), w = week.filter(i => SRC[i.src].topic === t.id);
+      return [...diversify(f), ...diversify(w)];
+    }).filter(l => l.length);
+    S.order = []; let last = null;
+    while (lanes.some(l => l.length)) {
+      const round = shuffle(lanes.filter(l => l.length));
+      if (round.length > 1 && SRC[round[0][0].src].topic === last) round.push(round.shift());
+      for (const l of round) { const it = l.shift(); S.order.push(it); last = SRC[it.src].topic; }
+    }
+  } else S.order = [...diversify(fresh), ...diversify(week)];
+  S.olderStart = S.order.length;
+  S.order.push(...older.sort((a, b) => b.date - a.date));
+  S.top = q ? [] : keep.filter(i => age(i) < 36 * H && (coverage(i) > 1 || i.score >= 150 || (i.scoreLabel === "upvotes" && i.score >= 20) || age(i) < 6 * H))
+    .sort((a, b) => heat(b) - heat(a)).slice(0, 10);
+  S.shown = 0; S.pending = 0;
 }
 
 /* ================= rendering: home ================= */
@@ -697,19 +852,37 @@ function renderStories() {
   el.innerHTML = list.map(s => `<button class="story ${S.seenStories.has(s.id) ? "seen" : ""}" data-story="${s.id}" title="${esc(s.name)}"><div class="ring"><span>${avatar(s)}</span></div><small>${esc(s.name)}</small></button>`).join("");
   el.scrollLeft = sl;
 }
+const TOPIC_EMOJI = { ai: "🤖", pm: "🧭", tech: "💻", geo: "🌍", sports: "🏆" };
+const fmt = n => n >= 1e4 ? (n / 1e3).toFixed(0) + "K" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
+// First sentence as the hook; the rest sits behind "more", like a real caption.
+function hook(text, title) {
+  text = (text || "").trim();
+  const t = title.toLowerCase().slice(0, 40);
+  if (t && text.toLowerCase().startsWith(t)) text = text.slice(title.length).replace(/^[\s:.\-–—]+/, "");
+  if (text.length < 25) return ["", ""];
+  const m = /^(.{40,180}?[.!?])(\s|$)/.exec(text);
+  const first = m ? m[1] : text.slice(0, 150).replace(/\s+\S*$/, "") + "…";
+  return [first, text.length > first.length + 5 ? text : ""];
+}
 function postHtml(it) {
   const src = SRC[it.src], liked = S.liked.has(it.link), saved = S.saved.has(it.link);
   const media = it.img
     ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
     : textCard(it);
-  const longText = it.text && it.text.length > 20 && it.text.toLowerCase() !== it.title.toLowerCase();
+  const cov = coverage(it), isNew = it.date && Date.now() - it.date < 3 * H;
+  const sub = cov > 1 ? `<small class="hot">🔥 Trending · on ${cov} sites</small>` : `<small>${esc(src.site)}</small>`;
+  const [first, full] = hook(it.text, it.title);
+  const social = [];
+  if (it.score) social.push(`▲ ${fmt(it.score)} ${esc(it.scoreLabel)}${it.comments ? ` · ${fmt(it.comments)} comments` : ""}`);
+  if (liked) social.push("Liked by you");
+  const also = it.also?.length ? `<div class="also"><span>Also on</span>${it.also.slice(0, 6).map(a => `<a href="${esc(a.link)}" target="_blank" rel="noopener noreferrer" title="${esc(SRC[a.src].name)}: ${esc(a.title)}">${avatar(SRC[a.src])}<em>${esc(SRC[a.src].name)}</em></a>`).join("")}</div>` : "";
   return `<article class="post" data-link="${esc(it.link)}">
     <div class="ph">
       <button class="ring" data-story="${src.id}" aria-label="${esc(src.name)} stories"><span>${avatar(src)}</span></button>
-      <div class="who"><b>${esc(src.name)}</b> <span class="dot">• ${ago(it.date)}</span><small>${esc(src.site)}</small></div>
-      <span class="tag">${esc(TOPIC_NAME[src.topic])}</span>
+      <div class="who"><b>${esc(src.name)}</b> <span class="dot">• ${ago(it.date)}</span>${isNew ? ` <i class="newb">NEW</i>` : ""}${sub}</div>
+      <span class="tag">${TOPIC_EMOJI[src.topic]} ${esc(TOPIC_NAME[src.topic])}</span>
     </div>
-    <div class="media" data-dbl ${it.img ? "" : `style="aspect-ratio:4/5;background:${cardGrad(it)}"`}>${media}<svg class="bigheart"><use href="#i-heart"/></svg></div>
+    <div class="media" data-dbl ${it.img ? "" : `style="aspect-ratio:1;background:${cardGrad(it)}"`}>${media}<svg class="bigheart"><use href="#i-heart"/></svg></div>
     <div class="acts ${liked ? "liked" : ""} ${saved ? "saved" : ""}">
       <button data-like aria-label="Like" aria-pressed="${liked}">${icon("heart", "ico-heart")}</button>
       <button data-share aria-label="Share link">${icon("share")}</button>
@@ -717,20 +890,45 @@ function postHtml(it) {
       <span class="grow"></span>
       <button data-save aria-label="Save" aria-pressed="${saved}">${icon("save", "ico-save")}</button>
     </div>
-    ${liked ? `<div class="likes">Liked by you</div>` : ""}
+    <div class="likes">${social.join(" · ")}</div>
     <div class="cap"><b>${esc(src.name)}</b><span class="title">${esc(it.title)}</span>
-      ${longText ? `<div class="ex clamp">${esc(it.text)}</div><button class="more" data-more>more</button>` : ""}
+      ${first ? `<div class="ex">${esc(first)}</div>` : ""}
+      ${full ? `<button class="more" data-more data-full="${esc(full)}">more</button>` : ""}
     </div>
+    ${also}
     <a class="readlink" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">Read more on ${esc(src.site.replace(/^www\./, ""))} ${icon("read").replace('class="ico ', 'style="width:16px;height:16px" class="ico ')}</a>
     <div class="when">${esc(agoLong(it.date))}</div>
   </article>`;
 }
-const textCard = it => `<div class="textcard"><span>${esc(SRC[it.src].name)}</span><h3>${esc(it.title)}</h3></div>`;
+// Text posts: three Insta-style designs, picked per story so the feed doesn't repeat itself.
+function textCard(it) {
+  const src = SRC[it.src], e = TOPIC_EMOJI[src.topic], v = hash(it.link) % 3;
+  const size = it.title.length > 110 ? "s" : it.title.length > 60 ? "m" : "l";
+  return `<div class="textcard v${v} ${size}">
+    <div class="tc-top"><span class="tc-emoji">${e}</span><span class="tc-src">${esc(src.name)}</span></div>
+    <h3>${v === 2 ? "“" : ""}${esc(it.title)}${v === 2 ? "”" : ""}</h3>
+    <div class="tc-foot"><span>${esc(TOPIC_NAME[src.topic])}</span><span>${esc(ago(it.date))}${it.score ? ` · ▲ ${fmt(it.score)}` : ""}</span></div>
+  </div>`;
+}
+function topHtml() {
+  if (!S.top?.length || S.view !== "home") return "";
+  return `<div class="tophead"><b>🔥 Top stories</b><small>biggest in the last 36h</small></div><div class="toprow">${S.top.map(it => {
+    const src = SRC[it.src], cov = coverage(it);
+    return `<button class="topcard" data-top="${esc(it.link)}" style="${it.img ? "" : "background:" + cardGrad(it)}">
+      ${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="tc-emoji big">${TOPIC_EMOJI[src.topic]}</span>`}
+      <span class="tshade"></span>
+      <span class="tbadge">${cov > 1 ? `🔥 ${cov} sites` : it.score ? `▲ ${fmt(it.score)}` : "NEW"}</span>
+      <span class="ttitle">${esc(it.title)}</span>
+      <span class="tsrc">${esc(src.name)} · ${ago(it.date)}</span>
+    </button>`;
+  }).join("")}</div>`;
+}
 
 function render() {
   if (S.view !== "home") return renderList();
+  S.shown = 0;
   const v = $("#view");
-  v.innerHTML = storiesShell() + chipsHtml() + `<div class="feed" id="feed"></div><div id="sentinel"></div>`;
+  v.innerHTML = storiesShell() + chipsHtml() + topHtml() + `<div class="feed" id="feed"></div><div id="sentinel"></div>`;
   renderStories();
   if (!S.order.length) {
     $("#feed").innerHTML = S.loading ? "" : `<div class="empty">${icon("search")}<h2>No stories${S.query ? ` for “${esc(S.query)}”` : ""}</h2><p>${S.query ? "Try another word or switch topic." : "Pull down or tap refresh to scrape again."}</p></div>`;
@@ -742,11 +940,13 @@ function render() {
 function appendPage() {
   const feed = $("#feed"); if (!feed) return;
   const next = S.order.slice(S.shown, S.shown + PAGE);
-  feed.insertAdjacentHTML("beforeend", next.map(postHtml).join(""));
+  feed.insertAdjacentHTML("beforeend", next.map((it, k) => (S.shown + k === S.olderStart && S.olderStart > 0
+    ? `<div class="caughtup"><div class="ring"><span>${icon("pulse")}</span></div><b>You're all caught up</b><small>You've seen everything from the past 7 days</small><div class="olderlab">Older posts</div></div>`
+    : "") + postHtml(it)).join(""));
   S.shown += next.length;
   $$(".media img:not([data-w])", feed).forEach(wireImg);
   if (S.shown >= S.order.length) {
-    $("#sentinel").innerHTML = `<div class="endnote"><div class="ring"><span>${icon("pulse")}</span></div><b style="color:var(--text)">You're all caught up</b><br>You've seen all ${S.order.length} stories${S.topic !== "all" ? " in " + esc(TOPIC_NAME[S.topic]) : ""}.<br><button class="btn" data-act="refresh">Scrape again</button></div>`;
+    $("#sentinel").innerHTML = `<div class="endnote"><div class="ring"><span>${icon("pulse")}</span></div><b style="color:var(--text)">You're all caught up</b><br>That's all ${S.order.length} stories${S.topic !== "all" ? " in " + esc(TOPIC_NAME[S.topic]) : ""}.<br><button class="btn" data-act="refresh">Scrape again</button></div>`;
   }
 }
 function wireImg(img) {
@@ -856,6 +1056,7 @@ function setTopic(t) {
 }
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
+  $$('meta[name="theme-color"]').forEach(m => m.setAttribute("content", t === "dark" ? "#000000" : "#ffffff"));
   LS.setItem("pulse_theme", t);
 }
 
@@ -930,7 +1131,14 @@ document.addEventListener("click", e => {
   if (t.hasAttribute("data-save")) return toggleSave(link);
   if (t.hasAttribute("data-share")) return share(link);
   if (t.hasAttribute("data-remove")) { (S.view === "saved" ? S.saved : S.liked).delete(link); persist(); updateCounts(); if (S.view === "liked") toggleLike(link, false); return renderList(); }
-  if (t.hasAttribute("data-more")) { const ex = t.previousElementSibling; ex.classList.remove("clamp"); t.remove(); return; }
+  if (t.hasAttribute("data-more")) { const cap = t.closest(".cap"); let ex = cap.querySelector(".ex"); if (!ex) { ex = document.createElement("div"); ex.className = "ex"; t.before(ex); } ex.textContent = t.dataset.full; t.remove(); return; }
+  if (t.dataset.top) {
+    const k = S.order.findIndex(i => i.link === t.dataset.top);
+    if (k >= 0) { const [it] = S.order.splice(k, 1); S.order.unshift(it); if (k >= S.olderStart) S.olderStart++; }
+    S.shown = 0; render();
+    scrollTo({ top: Math.max(0, $("#feed").offsetTop - 110), behavior: "smooth" });
+    return;
+  }
   if (t.hasAttribute("data-dbl")) {
     const now = Date.now();
     if (now - lastTap < 320 && lastTapEl === t) {
@@ -941,6 +1149,8 @@ document.addEventListener("click", e => {
     lastTap = now; lastTapEl = t; return;
   }
   const act = t.dataset.act;
+  if (act === "install") { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; showInstall(false); }); } return; }
+  if (act === "iosclose") { $("#iosbar").hidden = true; LS.setItem("pulse_ios_tip", "1"); return; }
   if (act === "refresh") { if (S.view !== "home") setView("home"); scrollTo({ top: 0 }); hideNewPill(); return refresh(); }
   if (act === "theme") return applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   if (act === "search") {
@@ -993,8 +1203,22 @@ addEventListener("scroll", () => { if (scrollY < 200) hideNewPill(); else if (S.
 addEventListener("resize", () => renderRight());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => { if (!LS.getItem("pulse_theme")) document.documentElement.dataset.theme = e.matches ? "dark" : "light"; });
 
+/* ================= install (PWA) ================= */
+let deferredInstall = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const showInstall = on => $$('[data-act="install"]').forEach(b => b.hidden = !on);
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; showInstall(true); });
+addEventListener("appinstalled", () => { showInstall(false); toast("Pulse installed — open it from your home screen"); });
+if ("serviceWorker" in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (isIOS && !standalone && !LS.getItem("pulse_ios_tip")) setTimeout(() => { $("#iosbar").hidden = false; }, 4000);
+
 /* ================= boot ================= */
-document.documentElement.dataset.theme = LS.getItem("pulse_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+{ const p = new URLSearchParams(location.search);
+  if (TOPIC_NAME[p.get("topic")]) S.topic = p.get("topic");
+  if (["saved", "liked"].includes(p.get("view"))) S.view = p.get("view"); }
+{ const t = LS.getItem("pulse_theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t; $$('meta[name="theme-color"]').forEach(m => m.setAttribute("content", t === "dark" ? "#000000" : "#ffffff")); }
 updateCounts();
 renderRight();
 refresh();
