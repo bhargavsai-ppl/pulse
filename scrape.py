@@ -11,6 +11,10 @@ import zlib
 import json
 import re
 import sys
+import threading
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -29,8 +33,8 @@ def load_sources():
     return json.loads(m.group(1))
 
 
-def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+def get(url, ua=None):
+    req = urllib.request.Request(url, headers={"User-Agent": ua or UA, "Accept": "*/*"})
     with urllib.request.urlopen(req, timeout=25) as r:
         raw = r.read()
     if raw[:2] == b"\x1f\x8b":
@@ -136,28 +140,82 @@ def parse_hf(raw, src):
     return out
 
 
+R2J_LOCK = threading.Lock()
+
+
+def via_rss2json(src):
+    """Fallback for hosts that block datacenter IPs (e.g. *.substack.com from GitHub runners).
+    Calls are serialised and spaced out, because rss2json rate-limits bursts."""
+    url = "https://api.rss2json.com/v1/api.json?rss_url=" + urllib.parse.quote(src["url"], safe="")
+    with R2J_LOCK:
+        for wait in (0, 4, 10):
+            time.sleep(wait or 1.5)
+            try:
+                d = json.loads(get(url))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or wait == 10:
+                    raise
+    if d.get("status") != "ok" or not d.get("items"):
+        raise ValueError(d.get("message") or "rss2json empty")
+    out = []
+    for it in d["items"][:PER_SOURCE]:
+        enc = it.get("enclosure") if isinstance(it.get("enclosure"), dict) else {}
+        img = it.get("thumbnail") or (enc.get("link") if "image" in (enc.get("type") or "") else "") \
+            or first_img(it.get("content")) or first_img(it.get("description"))
+        out.append({
+            "src": src["id"],
+            "title": strip_html(it.get("title", "")),
+            "link": it.get("link", ""),
+            "date": parse_date((it.get("pubDate") or "").replace(" ", "T") + "Z") if it.get("pubDate") else "",
+            "img": img if (img or "").startswith("http") else "",
+            "text": strip_html(it.get("description") or it.get("content") or "")[:500],
+        })
+    return [o for o in out if o["link"] and o["title"]]
+
+
 def scrape(src):
-    try:
-        raw = get(src["url"])
-        items = parse_hf(raw, src) if src.get("type") == "hf" else parse_feed(raw, src)
-        return src["id"], items, None
-    except Exception as e:  # one bad feed must not sink the snapshot
-        return src["id"], [], f"{type(e).__name__}: {e}"[:160]
+    errs = []
+    for attempt in ("direct", "plain-ua", "rss2json"):
+        try:
+            if attempt == "rss2json":
+                if src.get("type") == "hf":
+                    break
+                items = via_rss2json(src)
+            else:
+                raw = get(src["url"], ua=None if attempt == "direct" else "Mozilla/5.0")
+                items = parse_hf(raw, src) if src.get("type") == "hf" else parse_feed(raw, src)
+            if items:
+                return src["id"], items, None, attempt
+            raise ValueError("no items")
+        except Exception as e:  # one bad feed must not sink the snapshot
+            errs.append(f"{attempt}: {type(e).__name__}: {e}"[:120])
+    return src["id"], [], " | ".join(errs), None
 
 
 def main():
     sources = load_sources()
+    # Last good snapshot: a source that fails this run keeps its previous stories.
+    try:
+        prev = json.loads((ROOT / "feed.json").read_text(encoding="utf-8"))
+    except Exception:
+        prev = {"items": [], "status": {}}
     items, status = [], {}
     with ThreadPoolExecutor(12) as pool:
-        for sid, got, err in pool.map(scrape, sources):
+        for sid, got, err, via in pool.map(scrape, sources):
+            stale = False
+            if not got:
+                got = [i for i in prev.get("items", []) if i.get("src") == sid]
+                stale = bool(got)
             items += got
-            status[sid] = {"count": len(got), "error": err}
-            print(f"{'OK ' if got else 'ERR'} {len(got):>3}  {sid}  {err or ''}")
+            status[sid] = {"count": len(got), "error": err, "via": via or ("previous snapshot" if stale else None)}
+            tag = "OK " if via else ("OLD" if stale else "ERR")
+            print(f"{tag} {len(got):>3}  {sid:<14} {via or ''}  {err or ''}")
     out = {"generated": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), "status": status, "items": items}
     (ROOT / "feed.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-    ok = sum(1 for s in status.values() if s["count"])
-    print(f"\n{len(items)} items from {ok}/{len(sources)} sources -> feed.json")
-    if ok == 0:
+    fresh = sum(1 for s in status.values() if s["via"] and s["via"] != "previous snapshot")
+    print(f"\n{len(items)} items, {fresh}/{len(sources)} sources fresh -> feed.json")
+    if fresh == 0:
         sys.exit(1)
 
 
